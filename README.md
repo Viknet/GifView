@@ -21,6 +21,10 @@ you move to another file, not at launch.
     macos/bundle.sh          # creates build/GifView.app
     cargo test               # also compares with ImageIO on ../rgif/gifs
 
+`macos/release.sh` creates a signed and notarized zip. It needs a Developer ID
+Application certificate and a login saved with
+`xcrun notarytool store-credentials gifview`.
+
 Needs Rust and the Xcode command line tools. There are no crate dependencies.
 
 ## Design
