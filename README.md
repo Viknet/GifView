@@ -52,3 +52,7 @@ The launch differences are within noise.
 a real window server connection the times are far too low.
 `GIFVIEW_TRACE=1` prints launch steps, and `gifview --bench-decode FILE`
 measures decoding alone.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
