@@ -239,14 +239,17 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     [self setItem:item symbol:@"arrow.up.arrow.down" label:@"Sort By" tip:@"Order of files"];
     // In the order of FolderOrder.
     NSArray *titles = @[ @"Name", @"Date Created", @"Date Added", @"Size" ];
+    NSMenu *menu = [NSMenu new];
     for (NSUInteger i = 0; i < titles.count; i++) {
-        NSMenuItem *choice = [item.menu addItemWithTitle:titles[i]
+        NSMenuItem *choice = [menu addItemWithTitle:titles[i]
                                                   action:@selector(changeOrder:)
                                            keyEquivalent:@""];
         choice.target = self;
         choice.tag = i;
         choice.state = (FolderOrder)i == _folder.order;
     }
+    // Adding to the menu that the item starts with hides the first choice.
+    item.menu = menu;
     return item;
 }
 
