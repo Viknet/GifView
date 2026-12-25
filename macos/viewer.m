@@ -264,7 +264,7 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
                   tip:_paused ? @"Play (Space)" : @"Pause (Space)"];
     if ([item.itemIdentifier isEqual:kSlideshow])
         [self setItem:item
-               symbol:_slideshow ? @"rectangle.stack.fill.badge.play" : @"rectangle.stack.badge.play"
+               symbol:_slideshow ? @"stop.fill" : @"rectangle.stack.badge.play"
                 label:@"Slideshow"
                   tip:_slideshow ? @"Stop slideshow" : @"Start slideshow"];
 }
