@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SOURCES: [&str; 2] = ["shell", "presenter"];
+const SOURCES: [&str; 5] = ["shell", "viewer", "folder", "movie", "presenter"];
 const FRAMEWORKS: [&str; 3] = ["AppKit", "QuartzCore", "IOSurface"];
 
 fn run(command: &mut Command) {

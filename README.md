@@ -3,6 +3,19 @@
 A small macOS viewer for animated GIFs of any size. It reads and decodes one
 frame at a time, so launch time and memory do not depend on file size.
 
+## Use
+
+| Action | Key | Toolbar |
+|---|---|---|
+| Previous / next GIF in the folder | ← / → | yes |
+| Pause animation and slideshow | Space | yes |
+| Slideshow: whole loops for at least 5 s, or 5 s for a still image | | yes |
+| Order: name, date created, date added, size | | yes |
+| Full screen | ⌃⌘F, Esc to leave | yes |
+
+Dates sort newest first and sizes largest first. The folder is first read when
+you move to another file, not at launch.
+
 ## Build
 
     macos/bundle.sh          # creates build/GifView.app
@@ -20,9 +33,17 @@ Needs Rust and the Xcode command line tools. There are no crate dependencies.
   crash the app.
 - Decoding stops while a window is minimised or fully covered.
 
+- `macos/movie.m` plays one file, `viewer.m` is a window with its toolbar,
+  `folder.m` orders the files of a directory.
+- The toolbar starts empty and gets its buttons after the first frame is on
+  screen; creating them first delayed it by about 70 ms.
+
 A Linux port needs a new shell that uses `include/gifview.h`.
 
 ## Measurements
+
+These are from version 0.1.0 before the toolbar was added. The toolbar adds
+about 20 ms to the first frame (122 to 143 ms in a side-by-side run) and 7 MB.
 
 M1 Pro, macOS 27.4, 20 launches per case, from process creation to the first
 frame being committed. Disk cache was warm.

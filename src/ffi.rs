@@ -10,7 +10,10 @@ use std::os::unix::ffi::OsStrExt;
 pub struct Gif {
     player: Player<File>,
     canvas: Canvas,
+    /// The ready frame starts a pass over the file.
     first: bool,
+    /// At least one frame was returned.
+    started: bool,
 }
 
 fn open(path: &CStr) -> Result<Gif, Error> {
@@ -20,6 +23,7 @@ fn open(path: &CStr) -> Result<Gif, Error> {
         canvas: Canvas::new(player.decoder.width, player.decoder.height),
         player,
         first: true,
+        started: false,
     })
 }
 
@@ -76,9 +80,11 @@ pub unsafe extern "C" fn gv_advance(gif: *mut Gif, delay_ms: *mut u32) -> c_int 
         Ok(Step::Frame { first }) => {
             gif.first = first;
             *delay_ms = gif.player.decoder.frame().info.delay_ms;
-            0
+            let looped = first && gif.started;
+            gif.started = true;
+            looped as c_int
         }
-        Ok(Step::Still) => 1,
+        Ok(Step::Still) => 2,
         Err(_) => -1,
     }
 }

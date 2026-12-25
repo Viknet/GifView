@@ -11,9 +11,6 @@
     self = [super init];
     _width = width;
     _height = height;
-    _layer = [CALayer layer];
-    _layer.contentsGravity = kCAGravityResizeAspect;
-    _layer.actions = @{@"contents" : NSNull.null};
     return self;
 }
 

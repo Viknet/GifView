@@ -7,7 +7,8 @@
 #include "gifview.h"
 
 @interface GVPresenter : NSObject
-@property(readonly) CALayer *layer;
+// Where `show` puts frames.
+@property CALayer *layer;
 - (instancetype)initWithWidth:(uint32_t)width height:(uint32_t)height;
 // Consumes the ready frame of `gif`.
 - (void)prepare:(gv_gif *)gif;
