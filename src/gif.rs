@@ -108,8 +108,8 @@ impl<S: ReadAt> Reader<S> {
     fn palette(&mut self, flags: u8, palette: &mut Palette) -> Result<(), Error> {
         palette.fill(OPAQUE_BLACK);
         let bytes = self.take(3 * (2 << (flags & 7)))?;
-        for (color, c) in palette.iter_mut().zip(bytes.chunks_exact(3)) {
-            *color = u32::from_be_bytes([0xff, c[0], c[1], c[2]]);
+        for (color, &[r, g, b]) in palette.iter_mut().zip(bytes.as_chunks().0) {
+            *color = u32::from_be_bytes([0xff, r, g, b]);
         }
         Ok(())
     }

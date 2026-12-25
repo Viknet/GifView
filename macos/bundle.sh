@@ -1,7 +1,8 @@
 #!/bin/sh
-# Builds build/GifView.app with an ad-hoc signature.
+# Builds build/GifView.app with an ad-hoc signature. Clippy warnings are errors.
 set -eu
 cd "$(dirname "$0")/.."
+cargo clippy --all-targets -- -D warnings
 cargo build --release
 app=build/GifView.app
 rm -rf "$app"

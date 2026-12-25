@@ -1,11 +1,13 @@
 #!/bin/sh
-# Builds, signs and notarizes build/GifView-VERSION.zip for distribution.
+# Builds, checks, signs and notarizes build/GifView-VERSION.zip for
+# distribution. Windows appear on screen for about 30 s during the checks.
 #
 # Needs a "Developer ID Application" certificate and a notarytool login saved
 # with: xcrun notarytool store-credentials gifview
 set -eu
 cd "$(dirname "$0")/.."
 macos/bundle.sh
+tests/ui/run.py
 app=build/GifView.app
 version=$(plutil -extract CFBundleShortVersionString raw macos/Info.plist)
 zip=build/GifView-$version.zip

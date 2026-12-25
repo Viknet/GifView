@@ -18,11 +18,12 @@ you move to another file, not at launch.
 
 ## Build
 
-    macos/bundle.sh          # creates build/GifView.app
+    macos/bundle.sh          # runs clippy and creates build/GifView.app
     cargo test               # also compares with ImageIO on ../rgif/gifs
+    tests/ui/run.py          # checks windows and toolbar of the built app
 
-`macos/release.sh` creates a signed and notarized zip. It needs a Developer ID
-Application certificate and a login saved with
+`macos/release.sh` runs the UI checks and creates a signed and notarized zip.
+It needs a Developer ID Application certificate and a login saved with
 `xcrun notarytool store-credentials gifview`.
 
 Needs Rust and the Xcode command line tools. There are no crate dependencies.
