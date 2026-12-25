@@ -69,8 +69,10 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     _window.contentMinSize = NSMakeSize(kMinWidth, kMinHeight);
     _window.delegate = self;
 
-    // Empty for now, but it already takes up its space.
-    NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier:@"viewer"];
+    // Empty for now, but it already takes up its space. The identifier must be
+    // unique: AppKit copies items between toolbars that share one, and adding
+    // an item twice throws.
+    NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier:NSUUID.UUID.UUIDString];
     toolbar.delegate = self;
     toolbar.displayMode = NSToolbarDisplayModeIconOnly;
     toolbar.allowsUserCustomization = NO;
