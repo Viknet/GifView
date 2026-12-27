@@ -110,6 +110,21 @@ static void checkToolbar(NSWindow *window) {
     });
 }
 
+// The icon in the title bar that can be dragged as the file.
+static void checkFileIcon(NSWindow *window) {
+    onMain(^{
+        NSMutableArray *files = [NSMutableArray new], *titles = [NSMutableArray new];
+        for (int i = 0; i < 3; i++) {
+            [files addObject:window.representedURL.lastPathComponent ?: @"none"];
+            [titles addObject:window.title];
+            key(window, NSRightArrowFunctionKey);
+        }
+        checkEqual(files, titles, @"title bar icon follows the current file");
+        check([window standardWindowButton:NSWindowDocumentIconButton].image != nil, @"title bar has a file icon");
+        check([window.representedURL checkResourceIsReachableAndReturnError:NULL], @"title bar icon is an existing file");
+    });
+}
+
 // Height of the menu window that is on screen now, or 0.
 static double openMenuHeight(void) {
     NSArray *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
@@ -122,17 +137,21 @@ static double openMenuHeight(void) {
 
 // Height of a menu that `open` shows, which must block until it is closed.
 static double heightWhileOpen(NSMenu *menu, void (^open)(void)) {
-    // Outside of the main queue, which would be stuck while the menu is open.
-    CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopDefaultMode, open);
-    CFRunLoopWakeUp(CFRunLoopGetMain());
-    waitFor(3, ^BOOL { return openMenuHeight() > 0; });
-    pause_(0.3);
-    __block double height;
-    onMain(^{
-        height = openMenuHeight();
-        [menu cancelTracking];
-    });
-    waitFor(3, ^BOOL { return openMenuHeight() == 0; });
+    __block double height = 0;
+    // A click or a focus change elsewhere can dismiss the menu; then there is
+    // nothing to measure and it is opened again.
+    for (int attempt = 0; attempt < 3 && height == 0; attempt++) {
+        // Outside of the main queue, which would be stuck while it is open.
+        CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopDefaultMode, open);
+        CFRunLoopWakeUp(CFRunLoopGetMain());
+        waitFor(3, ^BOOL { return openMenuHeight() > 0; });
+        pause_(0.3);
+        onMain(^{
+            height = openMenuHeight();
+            [menu cancelTracking];
+        });
+        waitFor(3, ^BOOL { return openMenuHeight() == 0; });
+    }
     return height;
 }
 
@@ -296,6 +315,7 @@ static void run(void) {
     __block NSWindow *window;
     onMain(^{ window = viewers()[0]; });
     checkToolbar(window);
+    checkFileIcon(window);
     checkSortMenu(window);
     // See run.py for the dates and sizes.
     checkOrder(window, 3, @"size", @[ @"1.gif", @"10.gif", @"B.GIF", @"2.gif" ]);

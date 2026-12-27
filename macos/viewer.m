@@ -34,6 +34,7 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     NSURL *_url;
     Folder *_folder;
     BOOL _paused, _slideshow, _hidden;
+    BOOL _complete;  // The parts that would delay the first frame were added.
 }
 
 - (instancetype)initWithMovie:(Movie *)movie url:(NSURL *)url {
@@ -47,10 +48,10 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     [_window makeKeyAndOrderFront:nil];
     trace("window ordered front");
     // Creating the toolbar items takes longer than everything else here, so
-    // put the first frame on screen before that.
+    // put the first frame on screen before completing the window.
     [CATransaction flush];
     traceFirstFrame();
-    dispatch_async(dispatch_get_main_queue(), ^{ [self addToolbarItems]; });
+    dispatch_async(dispatch_get_main_queue(), ^{ [self completeWindow]; });
     return self;
 }
 
@@ -106,6 +107,7 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     _movie = movie;
     _url = url;
     _window.title = url.lastPathComponent;
+    if (_complete) _window.representedURL = url;
     __weak Viewer *weakSelf = self;
     movie.onFinished = ^{ [weakSelf movieFinished]; };
     movie.paused = _paused;
@@ -198,7 +200,10 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     return @[ kPrevious, kNext, kPause, kSlideshow, kOrder, kFullScreen ];
 }
 
-- (void)addToolbarItems {
+- (void)completeWindow {
+    _complete = YES;
+    // Gives the title bar an icon that can be dragged as the file.
+    _window.representedURL = _url;
     NSToolbar *toolbar = _window.toolbar;
     for (NSToolbarItemIdentifier item in [self toolbarAllowedItemIdentifiers:toolbar])
         [toolbar insertItemWithItemIdentifier:item atIndex:toolbar.items.count];

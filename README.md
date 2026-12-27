@@ -13,6 +13,9 @@ frame at a time, so launch time and memory do not depend on file size.
 | Order: name, date created, date added, size | | yes |
 | Full screen | ⌃⌘F, Esc to leave | yes |
 
+The icon next to the file name can be dragged like the file itself. ⌘-click the
+name for a list of the enclosing folders.
+
 Dates sort newest first and sizes largest first. The folder is first read when
 you move to another file, not at launch.
 
@@ -32,6 +35,7 @@ Needs Rust and the Xcode command line tools. There are no crate dependencies.
 
 - `src/`: parser, LZW decoder and compositor in Rust (std only). `unsafe` is
   confined to the C interface in `src/ffi.rs` and one call in `src/main.rs`.
+- `resources/`: app icons for macOS, Linux and Windows.
 - `macos/`: Objective-C shell. Composed frames go to the window server as
   IOSurfaces, which scales them on the GPU.
 - Files are read with `pread`, not `mmap`, so truncating an open file cannot
