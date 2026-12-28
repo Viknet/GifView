@@ -95,8 +95,8 @@ static void checkIcons(NSWindow *window, NSString *state) {
 
 static void checkToolbar(NSWindow *window) {
     onMain(^{
-        checkEqual(@(window.toolbar.items.count), @6, @"toolbar has all buttons");
-        checkEqual(@(window.toolbar.visibleItems.count), @6, @"no button is in the overflow menu");
+        checkEqual(@(window.toolbar.items.count), @7, @"toolbar has all buttons");
+        checkEqual(@(window.toolbar.visibleItems.count), @7, @"no button is in the overflow menu");
     });
     checkIcons(window, @"idle");
     onMain(^{
@@ -201,11 +201,11 @@ static void checkOrder(NSWindow *window, NSInteger order, NSString *name, NSArra
 static int frameChanges(NSWindow *window, double seconds) {
     __block int changes = 0;
     __block id last;
-    onMain(^{ last = window.contentView.layer.contents; });
+    onMain(^{ last = window.contentView.layer.sublayers.firstObject.contents; });
     for (int i = 0; i < seconds * 50; i++) {
         pause_(0.02);
         onMain(^{
-            id contents = window.contentView.layer.contents;
+            id contents = window.contentView.layer.sublayers.firstObject.contents;
             changes += contents != last;
             last = contents;
         });
@@ -270,7 +270,7 @@ static void checkManyWindows(NSWindow *window) {
     onMain(^{
         checkEqual(@(viewers().count), @4, @"four windows open");
         for (NSWindow *each in viewers())
-            checkEqual(@(each.toolbar.items.count), @6, [@"own toolbar: " stringByAppendingString:each.title]);
+            checkEqual(@(each.toolbar.items.count), @7, [@"own toolbar: " stringByAppendingString:each.title]);
         press(window, @"pause");
         NSMutableArray *paused = [NSMutableArray new];
         for (NSWindow *each in viewers())

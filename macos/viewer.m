@@ -2,16 +2,22 @@
 #import "folder.h"
 #include "trace.h"
 
-static NSString *const kOrderKey = @"Order";
+static NSString *const kOrderKey = @"Order", *const kBackgroundKey = @"Background";
+
+// What to show behind transparent pixels, in the order of the menu.
+typedef NS_ENUM(NSInteger, Background) { BackgroundWhite, BackgroundBlack, BackgroundSystem };
+
 // Leaves room for all toolbar items.
-static const CGFloat kMinWidth = 400, kMinHeight = 160;
+static const CGFloat kMinWidth = 460, kMinHeight = 160;
 
 static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", kPause = @"pause",
                                      kSlideshow = @"slideshow", kOrder = @"order",
-                                     kFullScreen = @"fullscreen";
+                                     kBackground = @"background", kFullScreen = @"fullscreen";
 
 @interface Viewer () <NSWindowDelegate, NSToolbarDelegate>
 - (BOOL)handleKey:(NSEvent *)event;
+- (void)layoutImage;
+- (void)updateBackground;
 @end
 
 @interface MovieView : NSView
@@ -25,11 +31,23 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
 - (void)keyDown:(NSEvent *)event {
     if (![self.viewer handleKey:event]) [super keyDown:event];
 }
+- (void)setFrameSize:(NSSize)size {
+    [super setFrameSize:size];
+    [self.viewer layoutImage];
+}
+- (void)viewDidChangeEffectiveAppearance {
+    [super viewDidChangeEffectiveAppearance];
+    [self.viewer updateBackground];
+}
 @end
 
 @implementation Viewer {
     NSWindow *_window;
-    CALayer *_layer;
+    CALayer *_layer;  // The whole content area.
+    // The image. Its background shows through transparent parts; it is only as
+    // large as the image, so other images look the same with any color.
+    CALayer *_imageLayer;
+    Background _background;
     Movie *_movie;
     NSURL *_url;
     Folder *_folder;
@@ -42,6 +60,8 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     _folder = [[Folder alloc] initWithDirectory:url.URLByDeletingLastPathComponent];
     NSInteger order = [NSUserDefaults.standardUserDefaults integerForKey:kOrderKey];
     _folder.order = MIN(MAX(order, FolderOrderName), FolderOrderSize);
+    NSInteger background = [NSUserDefaults.standardUserDefaults integerForKey:kBackgroundKey];
+    _background = MIN(MAX(background, BackgroundWhite), BackgroundSystem);
     [self makeWindowForMovie:movie];
     [self play:movie url:url];
     [NSApp activate];
@@ -85,12 +105,21 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     MovieView *view = [MovieView new];
     view.viewer = self;
     _layer = [CALayer layer];
-    _layer.contentsGravity = kCAGravityResizeAspect;
-    _layer.actions = @{@"contents" : NSNull.null, @"backgroundColor" : NSNull.null};
+    _layer.actions = @{@"backgroundColor" : NSNull.null};
+    _imageLayer = [CALayer layer];
+    _imageLayer.contentsGravity = kCAGravityResize;
+    _imageLayer.actions = @{
+        @"contents" : NSNull.null,
+        @"backgroundColor" : NSNull.null,
+        @"bounds" : NSNull.null,
+        @"position" : NSNull.null,
+    };
+    [_layer addSublayer:_imageLayer];
     view.layer = _layer;
     view.wantsLayer = YES;
     _window.contentView = view;
     [_window makeFirstResponder:view];
+    [self updateBackground];
 
     // One image pixel per point, enlarged to the minimum width or shrunk to
     // fit the screen.
@@ -100,6 +129,31 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     [_window setContentSize:NSMakeSize(MAX(kMinWidth, round(movie.width * scale)),
                                        MAX(kMinHeight, round(movie.height * scale)))];
     [_window center];
+}
+
+// Fits the image into the window.
+- (void)layoutImage {
+    if (!_movie) return;
+    NSView *view = _window.contentView;
+    NSSize room = view.bounds.size;
+    double scale = MIN(room.width / _movie.width, room.height / _movie.height);
+    double width = _movie.width * scale, height = _movie.height * scale;
+    NSRect frame = NSMakeRect((room.width - width) / 2, (room.height - height) / 2, width, height);
+    _imageLayer.frame = [view backingAlignedRect:frame options:NSAlignAllEdgesNearest];
+}
+
+- (void)updateBackground {
+    switch (_background) {
+        case BackgroundWhite: _imageLayer.backgroundColor = CGColorGetConstantColor(kCGColorWhite); break;
+        case BackgroundBlack: _imageLayer.backgroundColor = CGColorGetConstantColor(kCGColorBlack); break;
+        case BackgroundSystem:
+            // The same in full screen, unlike the bars around the image. Colors
+            // of layers do not follow the appearance by themselves.
+            [_window.effectiveAppearance performAsCurrentDrawingAppearance:^{
+                self->_imageLayer.backgroundColor = NSColor.windowBackgroundColor.CGColor;
+            }];
+            break;
+    }
 }
 
 - (void)play:(Movie *)movie url:(NSURL *)url {
@@ -113,7 +167,8 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     movie.paused = _paused;
     movie.hidden = _hidden;
     movie.slideshow = _slideshow;
-    [movie startInLayer:_layer];
+    [self layoutImage];
+    [movie startInLayer:_imageLayer];
 }
 
 - (void)movieFinished {
@@ -188,6 +243,13 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     [NSUserDefaults.standardUserDefaults setInteger:sender.tag forKey:kOrderKey];
 }
 
+- (void)changeBackground:(NSMenuItem *)sender {
+    _background = sender.tag;
+    for (NSMenuItem *choice in sender.menu.itemArray) choice.state = choice == sender;
+    [NSUserDefaults.standardUserDefaults setInteger:sender.tag forKey:kBackgroundKey];
+    [self updateBackground];
+}
+
 #pragma mark Toolbar
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
@@ -197,7 +259,7 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
     (void)toolbar;
-    return @[ kPrevious, kNext, kPause, kSlideshow, kOrder, kFullScreen ];
+    return @[ kPrevious, kNext, kPause, kSlideshow, kOrder, kBackground, kFullScreen ];
 }
 
 - (void)completeWindow {
@@ -215,6 +277,7 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     willBeInsertedIntoToolbar:(BOOL)inserted {
     (void)toolbar, (void)inserted;
     if ([identifier isEqual:kOrder]) return [self orderItem];
+    if ([identifier isEqual:kBackground]) return [self backgroundItem];
     NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:identifier];
     item.bordered = YES;
     item.target = self;
@@ -245,19 +308,36 @@ static NSToolbarItemIdentifier const kPrevious = @"previous", kNext = @"next", k
     NSMenuToolbarItem *item = [[NSMenuToolbarItem alloc] initWithItemIdentifier:kOrder];
     [self setItem:item symbol:@"arrow.up.arrow.down" label:@"Sort By" tip:@"Order of files"];
     // In the order of FolderOrder.
-    NSArray *titles = @[ @"Name", @"Date Created", @"Date Added", @"Size" ];
+    item.menu = [self menuWithTitles:@[ @"Name", @"Date Created", @"Date Added", @"Size" ]
+                              action:@selector(changeOrder:)
+                              chosen:_folder.order];
+    return item;
+}
+
+- (NSToolbarItem *)backgroundItem {
+    NSMenuToolbarItem *item = [[NSMenuToolbarItem alloc] initWithItemIdentifier:kBackground];
+    [self setItem:item
+           symbol:@"square.filled.on.square"
+            label:@"Background"
+              tip:@"Color behind transparent images"];
+    // In the order of Background.
+    item.menu = [self menuWithTitles:@[ @"White", @"Black", @"System" ]
+                              action:@selector(changeBackground:)
+                              chosen:_background];
+    return item;
+}
+
+// A complete menu, to be set at once: adding to the menu that an item starts
+// with hides the first choice.
+- (NSMenu *)menuWithTitles:(NSArray<NSString *> *)titles action:(SEL)action chosen:(NSInteger)chosen {
     NSMenu *menu = [NSMenu new];
     for (NSUInteger i = 0; i < titles.count; i++) {
-        NSMenuItem *choice = [menu addItemWithTitle:titles[i]
-                                                  action:@selector(changeOrder:)
-                                           keyEquivalent:@""];
+        NSMenuItem *choice = [menu addItemWithTitle:titles[i] action:action keyEquivalent:@""];
         choice.target = self;
         choice.tag = i;
-        choice.state = (FolderOrder)i == _folder.order;
+        choice.state = (NSInteger)i == chosen;
     }
-    // Adding to the menu that the item starts with hides the first choice.
-    item.menu = menu;
-    return item;
+    return menu;
 }
 
 - (void)setItem:(NSToolbarItem *)item symbol:(NSString *)symbol label:(NSString *)label tip:(NSString *)tip {
