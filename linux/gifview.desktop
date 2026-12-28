@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=GifView
+GenericName=GIF Viewer
+Comment=View animated GIFs of any size
+Exec=gifview %f
+Icon=gifview
+Terminal=false
+Categories=Graphics;Viewer;
+MimeType=image/gif;
+Keywords=gif;animation;image;
+StartupWMClass=gifview

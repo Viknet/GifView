@@ -4,7 +4,7 @@
 |---|---|
 | `macos/gifview.icns` | `macos/bundle.sh` copies it into the app |
 | `windows/gifview.ico` | Future Windows version |
-| `linux/icons/hicolor/` | Future Linux version; same layout as `/usr/share/icons/hicolor` |
+| `linux/icons/hicolor/` | `linux/install.sh` installs them; same layout as `/usr/share/icons/hicolor` |
 | `source/` | Drawings for macOS and Windows |
 
 The Linux drawing is `linux/icons/hicolor/scalable/apps/gifview.svg`, which is
